@@ -1,0 +1,16 @@
+.venv/
+venv/
+.buildozer/
+bin/
+__pycache__/
+*.pem
+data/
+.kivy/
+tests/.data/
+tests/screenshots/
+.buildhome/
+tools/platform-tools-windows/
+keystore/
+dist/
+.idea/
+junks/

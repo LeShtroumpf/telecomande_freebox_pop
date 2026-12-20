@@ -1,0 +1,718 @@
+#:set BG (0.09, 0.10, 0.12, 1)
+#:set PANEL (0.13, 0.145, 0.17, 1)
+#:set BTN (0.16, 0.18, 0.21, 1)
+#:set BTN_DOWN (0.28, 0.31, 0.36, 1)
+#:set CLEAR (0, 0, 0, 0)
+#:set RED (0.89, 0.0, 0.11, 1)
+#:set RED_DOWN (0.65, 0.0, 0.08, 1)
+#:set TEXT_DIM (0.60, 0.63, 0.68, 1)
+
+# Icônes Material Icons (assets/MaterialIcons-Regular.ttf)
+#:set I_POWER ""
+#:set I_MIC ""
+#:set I_BACK ""
+#:set I_HOME ""
+#:set I_GUIDE ""
+#:set I_MUTE ""
+#:set I_MENU ""
+#:set I_PLUS ""
+#:set I_MINUS ""
+#:set I_UP ""
+#:set I_DOWN ""
+#:set I_SETTINGS ""
+#:set I_CHEVRON_LEFT ""
+#:set I_CLOSE "\ue5cd"
+#:set I_EDIT "\ue3c9"
+#:set I_BACKSPACE "\ue14a"
+
+#:import SlideTransition kivy.uix.screenmanager.SlideTransition
+#:import Factory kivy.factory.Factory
+
+
+<Label>:
+    color: 1, 1, 1, 1
+
+<FlatButton>:
+    background_normal: ""
+    background_down: ""
+    background_color: 0, 0, 0, 0
+    bold: True
+    font_size: sp(15)
+    halign: "center"
+    canvas.before:
+        Color:
+            rgba: self.fill_down if self.state == "down" else self.fill
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [self.radius]
+
+# Bouton-icône rond ou en pilule (le rayon suit la hauteur)
+<IconButton@RemoteButton>:
+    font_name: "Icons"
+    font_size: sp(26)
+    radius: self.height / 2
+
+<IconFlat@FlatButton>:
+    font_name: "Icons"
+    font_size: sp(24)
+    fill: CLEAR
+    radius: self.height / 2
+    size_hint_x: None
+    width: self.height
+
+<AppTile>:
+    font_size: sp(14)
+    radius: dp(10)
+    text_size: self.width - dp(8), None
+
+<AppRow>:
+    size_hint_y: None
+    height: dp(60)
+    padding: dp(8)
+    spacing: dp(14)
+    canvas.before:
+        Color:
+            rgba: BTN_DOWN if self.state == "down" else PANEL
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(12)]
+    Label:
+        size_hint_x: None
+        width: self.height
+        text: root.short
+        font_name: "Icons" if root.icon else "Roboto"
+        font_size: sp(22) if root.icon else sp(10)
+        bold: True
+        halign: "center"
+        color: root.fg
+        opacity: 0.35 if root.full else 1
+        canvas.before:
+            Color:
+                rgba: root.bg
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(8)]
+    Label:
+        text: root.app_name
+        opacity: 0.35 if root.full else 1
+        font_size: sp(15)
+        halign: "left"
+        valign: "middle"
+        text_size: self.size
+        shorten: True
+    IconFlat:
+        text: I_EDIT
+        font_size: sp(20)
+        opacity: 1 if root.editable else 0
+        disabled: not root.editable
+        width: self.height if root.editable else 0
+        on_release: root.rename()
+
+<SectionTitle@Label>:
+    size_hint_y: None
+    height: dp(40)
+    bold: True
+    font_size: sp(13)
+    color: TEXT_DIM
+    halign: "left"
+    valign: "bottom"
+    text_size: self.size
+
+<RenamePopup>:
+    size_hint: 0.9, None
+    height: dp(330)
+    pos_hint: {"top": 0.92}
+    background: ""
+    background_color: 0, 0, 0, 0
+    overlay_color: 0, 0, 0, 0.6
+    on_open: name_input.focus = True
+    canvas.before:
+        Color:
+            rgba: PANEL
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(20)]
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(20)
+        spacing: dp(14)
+        Label:
+            text: "Nom de l'app"
+            bold: True
+            font_size: sp(17)
+            size_hint_y: None
+            height: dp(24)
+        Hint:
+            text: root.package
+            font_size: sp(12)
+        Field:
+            id: name_input
+            text: app.learned.get(root.package, "")
+            on_text_validate: link_input.focus = True
+        Hint:
+            text: "Lien d'ouverture (optionnel), ex. vlc:// ou https://… — vide : lien connu ou fiche Play Store."
+            font_size: sp(12)
+        Field:
+            id: link_input
+            font_size: sp(15)
+            hint_text: "Lien de l'app"
+            text: app.suggested_link(root.package) if root.package else ""
+            on_text_validate: root.save(name_input.text, self.text)
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(12)
+            FlatButton:
+                text: "Oublier"
+                on_release: root.forget()
+            FlatButton:
+                text: "Enregistrer"
+                fill: RED
+                fill_down: RED_DOWN
+                on_release: root.save(name_input.text, link_input.text)
+
+# Colonne arrondie « + / libellé / − » pour le volume et les chaînes
+<Pill@BoxLayout>:
+    orientation: "vertical"
+    size_hint_x: None
+    width: dp(72)
+    padding: 0, dp(4)
+    canvas.before:
+        Color:
+            rgba: BTN
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [self.width / 2]
+
+<PillButton@IconButton>:
+    fill: CLEAR
+    repeat: True
+
+<DPad>:
+    canvas:
+        # Anneau extérieur
+        Color:
+            rgba: BTN
+        Ellipse:
+            pos: self.center_x - self.diameter / 2, self.center_y - self.diameter / 2
+            size: self.diameter, self.diameter
+        # Secteur enfoncé
+        Color:
+            rgba: BTN_DOWN if self.pressed in self.SECTORS else CLEAR
+        Ellipse:
+            pos: self.center_x - self.diameter / 2, self.center_y - self.diameter / 2
+            size: self.diameter, self.diameter
+            angle_start: self.SECTORS.get(self.pressed, (0, 0))[0]
+            angle_end: self.SECTORS.get(self.pressed, (0, 0))[1]
+        # Bouton OK
+        Color:
+            rgba: BTN_DOWN if self.pressed == "ok" else PANEL
+        Ellipse:
+            pos: self.center_x - self.diameter * self.OK_RATIO / 2, self.center_y - self.diameter * self.OK_RATIO / 2
+            size: self.diameter * self.OK_RATIO, self.diameter * self.OK_RATIO
+        # Flèches
+        Color:
+            rgba: 1, 1, 1, 1
+        Triangle:
+            points: self.triangle("up", self.center_x, self.center_y, self.diameter)
+        Triangle:
+            points: self.triangle("down", self.center_x, self.center_y, self.diameter)
+        Triangle:
+            points: self.triangle("left", self.center_x, self.center_y, self.diameter)
+        Triangle:
+            points: self.triangle("right", self.center_x, self.center_y, self.diameter)
+    Label:
+        center: root.center
+        size: self.texture_size
+        text: "OK"
+        font_size: sp(22)
+
+# Pavé numérique, avec bascule « ABC » vers un clavier texte. Un seul des deux blocs
+# (KeypadDigits / KeypadText) est dans la fenêtre à la fois : un bloc masqué mais présent
+# avalait les touchers (ses éléments désactivés recouvraient le bas du bouton « ABC »).
+<KeypadPopup>:
+    # Pas de fermeture en touchant à côté : on ferme avec ✕ (un appui en trop ne casse rien).
+    auto_dismiss: False
+    size_hint: None, None
+    width: dp(310)
+    height: dp(400) if self.mode == "digits" else dp(262)
+    pos_hint: {"center_y": 0.5} if self.mode == "digits" else {"top": 0.96}
+    background: ""
+    background_color: 0, 0, 0, 0
+    overlay_color: 0, 0, 0, 0.6
+    canvas.before:
+        Color:
+            rgba: PANEL
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(20)]
+
+<KeypadDigits>:
+    cols: 3
+    padding: dp(16)
+    spacing: dp(12)
+    RemoteButton:
+        text: "1"
+        key: "1"
+        font_size: sp(22)
+    RemoteButton:
+        text: "2"
+        key: "2"
+        font_size: sp(22)
+    RemoteButton:
+        text: "3"
+        key: "3"
+        font_size: sp(22)
+    RemoteButton:
+        text: "4"
+        key: "4"
+        font_size: sp(22)
+    RemoteButton:
+        text: "5"
+        key: "5"
+        font_size: sp(22)
+    RemoteButton:
+        text: "6"
+        key: "6"
+        font_size: sp(22)
+    RemoteButton:
+        text: "7"
+        key: "7"
+        font_size: sp(22)
+    RemoteButton:
+        text: "8"
+        key: "8"
+        font_size: sp(22)
+    RemoteButton:
+        text: "9"
+        key: "9"
+        font_size: sp(22)
+    FlatButton:
+        text: "ABC"
+        font_size: sp(16)
+        fill: CLEAR
+        on_release: root.popup.mode = "text"
+    RemoteButton:
+        text: "0"
+        key: "0"
+        font_size: sp(22)
+    FlatButton:
+        text: I_CLOSE
+        font_name: "Icons"
+        font_size: sp(26)
+        fill: CLEAR
+        on_release: root.popup.dismiss()
+
+<KeypadText>:
+    orientation: "vertical"
+    padding: dp(16)
+    spacing: dp(12)
+    BoxLayout:
+        size_hint_y: None
+        height: dp(40)
+        spacing: dp(8)
+        Label:
+            text: "Clavier"
+            bold: True
+            font_size: sp(17)
+            halign: "left"
+            valign: "middle"
+            text_size: self.size
+        FlatButton:
+            text: "123"
+            font_size: sp(15)
+            size_hint_x: None
+            width: dp(60)
+            radius: dp(10)
+            on_release: root.popup.mode = "digits"
+        IconFlat:
+            text: I_CLOSE
+            on_release: root.popup.dismiss()
+    Field:
+        id: text_input
+        hint_text: "Tape ta recherche…"
+        text_validate_unfocus: False
+        on_text: if root.popup: root.popup.on_text(self.text)
+        on_focus: if root.popup: root.popup.on_field_focus(self.focus)
+        # Toucher Vider / ⌫ ne doit pas refermer le clavier du téléphone
+        unfocus_on_touch: False
+    Hint:
+        text: "Le texte s'affiche en direct sur la TV (sans accents). Le bouton effacer retire aussi le texte déjà présent. Valide avec les flèches et OK."
+        font_size: sp(12)
+    BoxLayout:
+        size_hint_y: None
+        height: dp(48)
+        spacing: dp(10)
+        FlatButton:
+            text: "Vider ce que j'ai tapé"
+            on_release: root.popup.clear()
+        FlatButton:
+            text: I_BACKSPACE
+            font_name: "Icons"
+            font_size: sp(24)
+            size_hint_x: None
+            width: dp(72)
+            on_press: root.popup.backspace_press()
+            on_release: root.popup.backspace_release()
+
+<Field@TextInput>:
+    multiline: False
+    size_hint_y: None
+    height: dp(52)
+    font_size: sp(20)
+    padding: dp(14), (self.height - self.line_height) / 2
+    background_normal: ""
+    background_active: ""
+    background_color: BTN
+    foreground_color: 1, 1, 1, 1
+    cursor_color: 1, 1, 1, 1
+    hint_text_color: TEXT_DIM
+
+<Hint@Label>:
+    color: TEXT_DIM
+    font_size: sp(14)
+    halign: "center"
+    text_size: self.width, None
+    size_hint_y: None
+    height: self.texture_size[1]
+
+
+<FoundButton@FlatButton>:
+    host: ""
+    size_hint_y: None
+    height: dp(52)
+    fill: RED
+    fill_down: RED_DOWN
+    on_release: app.connect(self.host)
+
+<UpdatePopup>:
+    size_hint: 0.9, None
+    height: dp(260)
+    auto_dismiss: True
+    background: ""
+    background_color: 0, 0, 0, 0
+    overlay_color: 0, 0, 0, 0.6
+    canvas.before:
+        Color:
+            rgba: PANEL
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(20)]
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(20)
+        spacing: dp(14)
+        Label:
+            text: "Mise à jour disponible"
+            bold: True
+            font_size: sp(18)
+            size_hint_y: None
+            height: dp(28)
+        Hint:
+            text: "Version " + root.latest + " (installée : " + app.version + ").\nLe navigateur va télécharger l'app : ouvre le fichier puis touche « Mettre à jour ». Tes réglages sont conservés."
+        Widget:
+        BoxLayout:
+            size_hint_y: None
+            height: dp(52)
+            spacing: dp(12)
+            FlatButton:
+                text: "Plus tard"
+                on_release: root.dismiss()
+            FlatButton:
+                text: "Télécharger"
+                fill: RED
+                fill_down: RED_DOWN
+                on_release: root.download()
+
+
+ScreenManager:
+    transition: SlideTransition(duration=0.2)
+    canvas.before:
+        Color:
+            rgba: BG
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    SetupScreen:
+    PairingScreen:
+    RemoteScreen:
+    AppsScreen:
+
+
+<SetupScreen>:
+    name: "setup"
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(24)
+        spacing: dp(16)
+        Widget:
+        Label:
+            text: "Télécommande Freebox Pop"
+            font_size: sp(26)
+            bold: True
+            size_hint_y: None
+            height: dp(48)
+        FlatButton:
+            text: "Recherche en cours…" if root.searching else "Rechercher le Player sur le Wi-Fi"
+            disabled: root.searching
+            size_hint_y: None
+            height: dp(52)
+            font_size: sp(17)
+            on_release: app.search_players()
+        # Players trouvés : un bouton par Player (rempli par SetupScreen.show_found)
+        BoxLayout:
+            id: found_box
+            orientation: "vertical"
+            spacing: dp(8)
+            size_hint_y: None
+            height: self.minimum_height
+        Hint:
+            text: "Ou saisis l'adresse IP du Player Pop (ex. 192.168.1.20).\nTu la trouves sur mafreebox.freebox.fr, rubrique Périphériques réseau."
+        Field:
+            id: host_input
+            hint_text: "192.168.1.xx"
+            input_filter: lambda text, from_undo: "".join(c for c in text if c.isdigit() or c == ".")
+            on_text_validate: app.connect(self.text)
+        FlatButton:
+            text: "Connecter"
+            fill: RED
+            fill_down: RED_DOWN
+            size_hint_y: None
+            height: dp(52)
+            font_size: sp(18)
+            on_release: app.connect(host_input.text)
+        Hint:
+            text: root.message
+            color: 1, 1, 1, 1
+        # Player occupé par un autre appareil
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48) if root.busy else 0
+            opacity: 1 if root.busy else 0
+            disabled: not root.busy
+            spacing: dp(12)
+            FlatButton:
+                text: "Réessayer"
+                on_release: app.connect(host_input.text)
+            FlatButton:
+                text: "Refaire l'appairage"
+                on_release: app.repair()
+        Widget:
+        Hint:
+            text: "Version " + app.version
+            font_size: sp(12)
+
+
+<PairingScreen>:
+    name: "pairing"
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(24)
+        spacing: dp(16)
+        Widget:
+        Label:
+            text: "Appairage"
+            font_size: sp(26)
+            bold: True
+            size_hint_y: None
+            height: dp(48)
+        Hint:
+            text: root.message
+        Field:
+            id: code_input
+            hint_text: "Code (6 caractères)"
+            halign: "center"
+            input_filter: lambda text, from_undo: "".join(c for c in text.upper() if c in "0123456789ABCDEF")[: 6 - len(self.text)]
+            on_text_validate: app.submit_pairing_code(self.text)
+        FlatButton:
+            text: "Valider"
+            fill: RED
+            fill_down: RED_DOWN
+            size_hint_y: None
+            height: dp(52)
+            font_size: sp(18)
+            disabled: len(code_input.text) != 6
+            opacity: 0.5 if self.disabled else 1
+            on_release: app.submit_pairing_code(code_input.text)
+        FlatButton:
+            text: "Annuler"
+            size_hint_y: None
+            height: dp(44)
+            on_release: app.forget_player()
+        Widget:
+
+
+<RemoteScreen>:
+    name: "remote"
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(18), dp(10), dp(18), dp(18)
+        spacing: dp(14)
+
+        # Barre du haut : menu / titre + état / réglages
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44)
+            IconFlat:
+                text: I_MENU
+                on_release: app.open_apps("launch")
+            BoxLayout:
+                orientation: "vertical"
+                Label:
+                    text: "Freebox Pop"
+                    bold: True
+                    font_size: sp(17)
+                Label:
+                    text: root.status
+                    color: TEXT_DIM
+                    font_size: sp(11)
+            IconFlat:
+                text: I_SETTINGS
+                on_release: app.forget_player()
+
+        # Power / micro
+        BoxLayout:
+            size_hint_y: None
+            height: dp(56)
+            IconButton:
+                text: I_POWER
+                key: "POWER"
+                color: RED
+                size_hint_x: None
+                width: self.height
+            Widget:
+            # Dictée : le téléphone transcrit, le texte est tapé dans le champ de la TV
+            FlatButton:
+                text: I_MIC
+                font_name: "Icons"
+                font_size: sp(26)
+                radius: self.height / 2
+                size_hint_x: None
+                width: self.height
+                on_release: app.dictate()
+
+        DPad:
+
+        # Retour / accueil / guide
+        BoxLayout:
+            size_hint_y: None
+            height: dp(46)
+            spacing: dp(28)
+            padding: dp(14), 0
+            IconButton:
+                text: I_BACK
+                key: "BACK"
+            IconButton:
+                text: I_HOME
+                key: "HOME"
+            # TV en direct : ouvre l'app OQEE (la touche GUIDE est ignorée par OQEE)
+            FlatButton:
+                text: I_GUIDE
+                font_name: "Icons"
+                font_size: sp(26)
+                radius: self.height / 2
+                on_release: app.open_live_tv()
+
+        # Volume / muet + menu / chaînes
+        BoxLayout:
+            size_hint_y: None
+            height: dp(150)
+            Pill:
+                PillButton:
+                    text: I_PLUS
+                    key: "VOLUME_UP"
+                Label:
+                    markup: True
+                    text: "[font=Icons][size=20sp][/size][/font]\nVOL"
+                    halign: "center"
+                    font_size: sp(11)
+                    color: TEXT_DIM
+                PillButton:
+                    text: I_MINUS
+                    key: "VOLUME_DOWN"
+            AnchorLayout:
+                BoxLayout:
+                    orientation: "vertical"
+                    size_hint: None, None
+                    size: dp(56), dp(56) * 2 + self.spacing
+                    spacing: dp(24)
+                    IconButton:
+                        text: I_MUTE
+                        key: "MUTE"
+                    FlatButton:
+                        text: I_MENU
+                        font_name: "Icons"
+                        font_size: sp(26)
+                        radius: self.height / 2
+                        on_release: Factory.KeypadPopup().open()
+            Pill:
+                PillButton:
+                    text: I_UP
+                    key: "CHANNEL_UP"
+                Label:
+                    text: "CH"
+                    bold: True
+                    font_size: sp(13)
+                    color: TEXT_DIM
+                PillButton:
+                    text: I_DOWN
+                    key: "CHANNEL_DOWN"
+
+        # Raccourcis d'apps (remplis depuis main.py)
+        GridLayout:
+            id: fav_grid
+            cols: 3
+            size_hint_y: None
+            height: dp(140)
+            padding: dp(10)
+            spacing: dp(10)
+            canvas.before:
+                Color:
+                    rgba: PANEL
+                RoundedRectangle:
+                    pos: self.pos
+                    size: self.size
+                    radius: [dp(16)]
+
+
+<AppsScreen>:
+    name: "apps"
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(18), dp(10), dp(18), dp(18)
+        spacing: dp(12)
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44)
+            IconFlat:
+                text: I_CHEVRON_LEFT
+                on_release: app.show("remote", "right")
+            Label:
+                text: "Applications" if root.mode == "launch" else "Ajouter un raccourci"
+                bold: True
+                font_size: sp(17)
+            Widget:
+                size_hint_x: None
+                width: dp(44)
+        Hint:
+            text:
+                ("Touche une app pour l'ouvrir sur la TV." if root.mode == "launch"
+                else "Tu as déjà 5 raccourcis : retires-en un (appui long sur la vignette) pour en ajouter un autre."
+                if root.full else "Touche une app pour l'ajouter. Appui long sur un raccourci pour le retirer.")
+            color: (1, 1, 1, 1) if root.full else TEXT_DIM
+        ScrollView:
+            do_scroll_x: False
+            GridLayout:
+                id: app_list
+                cols: 1
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(8)
