@@ -44,13 +44,15 @@ jobs:
           java-version: "17"
 
       - name: Dépendances système
+        env:
+          # Lu aussi par tools/ci_local.sh : garder sur une seule ligne.
+          BUILD_DEPS: "buildozer==1.6.0 cython==0.29.37 setuptools"
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             autoconf automake libtool libltdl-dev libffi-dev libssl-dev zlib1g-dev \
             pkg-config cmake build-essential unzip zip git
-          pip install buildozer==1.6.0 cython==0.29.37 setuptools
-          rustup target add aarch64-linux-android
+          pip install $BUILD_DEPS
 
       # SDK/NDK Android (~3 Go) et caches Gradle : gardés entre deux builds.
       - uses: actions/cache@v4
@@ -73,16 +75,8 @@ jobs:
 
       - name: Construction de l'APK
         env:
-          # Clé de débogage Android d'origine : mots de passe par défaut « android ».
-          P4A_RELEASE_KEYSTORE: ${{ runner.temp }}/telecommande.keystore
-          P4A_RELEASE_KEYSTORE_PASSWD: android
-          P4A_RELEASE_KEYALIAS: androiddebugkey
-          P4A_RELEASE_KEYALIAS_PASSWD: android
-        run: |
-          buildozer android release
-          APK_NAME=$(python3 -c "import version; print(version.APK_NAME)")
-          mkdir -p dist
-          cp "$(ls -t bin/*release*.apk | head -1)" "dist/$APK_NAME"
+          KEYSTORE: ${{ runner.temp }}/telecommande.keystore
+        run: bash tools/ci_build.sh
 
       - uses: actions/upload-artifact@v4
         with:

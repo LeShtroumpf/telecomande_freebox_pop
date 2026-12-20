@@ -15,7 +15,7 @@ ADB=tools/platform-tools-windows/adb.exe
 PACKAGE=org.perso.telecommandefree
 
 mkdir -p .buildhome
-HOME="$PWD/.buildhome" PATH="$PWD/venv/bin:$PWD/.buildhome/.cargo/bin:$PATH" VIRTUAL_ENV="$PWD/venv" buildozer android debug
+HOME="$PWD/.buildhome" PATH="$PWD/venv/bin:$PWD/.buildhome/.cargo/bin:$PATH" VIRTUAL_ENV="$PWD/venv" python tools/buildozer_stable.py android debug
 
 [[ "${1:-}" == "build" ]] && exit 0
 
