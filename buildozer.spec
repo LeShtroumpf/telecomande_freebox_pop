@@ -19,6 +19,10 @@ fullscreen = 0
 android.permissions = INTERNET,ACCESS_NETWORK_STATE,ACCESS_WIFI_STATE
 android.api = 34
 android.minapi = 24
+# Outils figés (mêmes versions en local et dans la CI) : sinon buildozer prend les
+# plus récents, parfois une préversion introuvable (build-tools 38.0.0rc2, 20/12/2026).
+android.build_tools_version = 37.0.0
+android.ndk = 28c
 android.archs = arm64-v8a
 android.accept_sdk_license = True
 # « buildozer android release » produit un APK (installable à la main), pas un AAB.
