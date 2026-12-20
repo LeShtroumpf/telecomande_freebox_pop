@@ -36,10 +36,11 @@ l'appairage sont conservés.
 
 - `./build.sh` : build debug + installation sur le téléphone branché en USB (adb Windows).
 - `python tests/ui_smoke.py` : test de l'interface en mode démo.
-- Publier une version : augmenter `__version__` dans `version.py`, commiter, puis `./release.sh`.
-  Le script envoie le tag `vX.Y.Z` ; GitHub Actions (`.github/workflows/release.yml`) construit
-  l'APK signé et le publie dans « Releases ». Lancement manuel possible (onglet Actions) pour
-  construire l'APK sans publier.
+- Publier une version : augmenter `__version__` dans `version.py`, commiter, pousser sur `main`.
+  GitHub Actions (`.github/workflows/release.yml`) construit l'APK signé à chaque push sur `main`,
+  et si cette version n'est pas encore publiée, crée le tag `vX.Y.Z` et la version dans « Releases ».
+- `tools/ci_local.sh` : rejoue le build de la CI en local, dans un environnement vierge
+  (à lancer avant de pousser une modification du build).
 
 La clé de signature `keystore/telecommande.keystore` n'est **pas** dans git : sans elle, impossible
 de publier une mise à jour installable par-dessus l'app existante. Garde-en une copie à part.
