@@ -24,6 +24,8 @@ android.accept_sdk_license = True
 # « buildozer android release » produit un APK (installable à la main), pas un AAB.
 android.release_artifact = apk
 
+# python-for-android figé (même version en local et dans la CI GitHub).
+p4a.commit = v2026.05.09
 # Recettes python-for-android propres au projet (voir recipes/).
 p4a.local_recipes = ./recipes
 

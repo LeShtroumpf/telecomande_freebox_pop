@@ -1,0 +1,98 @@
+# Construit l'APK et le publie dans une version GitHub (Release).
+#
+# Déclenché par l'envoi d'un tag vX.Y.Z (voir release.sh). L'APK est joint sous
+# le nom fixe telecommande-freebox.apk : le lien
+# https://github.com/<dépôt>/releases/latest/download/telecommande-freebox.apk
+# pointe toujours sur la dernière version, et l'app la propose au démarrage.
+#
+# Secret requis (Settings → Secrets and variables → Actions) :
+#   KEYSTORE_BASE64 : keystore/telecommande.keystore encodé en base64
+#   (la clé qui signe les APK déjà installés ; sans elle, pas de mise à jour possible).
+name: Publier l'APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:  # lancement manuel : construit l'APK sans publier de version
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version du tag = version de l'app
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          APP=$(python3 -c "import version; print(version.__version__)")
+          if [ "v$APP" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à __version__ = $APP (version.py)"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Dépendances système
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake libtool libltdl-dev libffi-dev libssl-dev zlib1g-dev \
+            pkg-config cmake build-essential unzip zip git
+          pip install buildozer==1.6.0 cython==0.29.37 setuptools
+          rustup target add aarch64-linux-android
+
+      # SDK/NDK Android (~3 Go) et caches Gradle : gardés entre deux builds.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.buildozer
+            ~/.gradle/caches
+          key: android-${{ hashFiles('buildozer.spec') }}
+          restore-keys: android-
+
+      - name: Clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 absent (voir l'en-tête de ce fichier)"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/telecommande.keystore"
+
+      - name: Construction de l'APK
+        env:
+          # Clé de débogage Android d'origine : mots de passe par défaut « android ».
+          P4A_RELEASE_KEYSTORE: ${{ runner.temp }}/telecommande.keystore
+          P4A_RELEASE_KEYSTORE_PASSWD: android
+          P4A_RELEASE_KEYALIAS: androiddebugkey
+          P4A_RELEASE_KEYALIAS_PASSWD: android
+        run: |
+          buildozer android release
+          APK_NAME=$(python3 -c "import version; print(version.APK_NAME)")
+          mkdir -p dist
+          cp "$(ls -t bin/*release*.apk | head -1)" "dist/$APK_NAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist/*.apk
+
+      - name: Publication de la version
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Version ${{ github.ref_name }}
+          files: dist/*.apk
+          generate_release_notes: true
